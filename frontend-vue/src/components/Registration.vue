@@ -2,23 +2,41 @@
 import { ref } from 'vue';
 
 const name = ref('');
-const username = ref('')
+const username = ref('');
 const email = ref('');
 const password = ref('');
-const region = ref('')
+const region = ref('');
 
-
-const handleSubmit = () => {
-  console.log({
+const handleSubmit = async () => {
+  const userData = {
     name: name.value,
     username: username.value,
     email: email.value,
     password: password.value,
     region: region.value,
-  });
-  alert('Registration successful!');
+  };
+
+  try {
+    const response = await fetch('http://localhost:8080/api/users', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(userData),
+    });
+
+    if (response.ok) {
+      alert('Registration successful!');
+    } else {
+      alert('Failed to register user.');
+    }
+  } catch (error) {
+    console.error('Error:', error);
+    alert('An error occurred while registering.');
+  }
 };
 </script>
+
 
 <template>
   <div class="registration-form">
