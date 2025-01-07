@@ -17,7 +17,7 @@ public class Votes {
     @EmbeddedId
     private VotesId votesId;
 
-    private int amount;
+    private Integer amount;
 
 
     @ManyToOne

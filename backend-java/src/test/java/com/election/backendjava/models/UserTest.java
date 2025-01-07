@@ -6,6 +6,7 @@ import com.election.backendjava.models.user.User;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,7 +32,14 @@ class UserTest {
     @Test
     void testAddingComment() {
         User user = new User("testuser", "test@example.com", "Test User", "Region1", "securePassword123");
-        Comment comment = new Comment(1, "Test Comment", "Test Title", null, user, LocalDateTime.now());
+        Comment comment = new Comment();
+        comment.setCommentId(1);
+        comment.setCommentText("Test Comment");
+        comment.setCommentTitle("Test Title");
+        comment.setUser(user);
+        comment.setCreatedAt(LocalDateTime.now());
+        comment.setReplies(new ArrayList<>());
+
 
         user.getComments().add(comment);
 

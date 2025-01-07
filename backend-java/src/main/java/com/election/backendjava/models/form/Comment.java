@@ -28,7 +28,7 @@ public class Comment {
     private String commentTitle;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "topic_id", nullable = false)
+    @JoinColumn(name = "topic_id")
     @JsonBackReference
     private Topic topic;
 
