@@ -10,10 +10,10 @@ VoteVision is a web application designed to provide detailed insights into Dutch
 
 ## Visuals
 ### Network Diagram
-![Network diagram.png](documentation/Network%20diagram.png)![Network diagram.png](../documentation/Network%20diagram.png)
+![Network diagram.png](documentation/Network%20diagram.png)
 
 ### Login Sequence Diagram
-![Login sequence diagram.png](documentation/Login%20sequence%20diagram.png)![Login sequence diagram.png](../documentation/Login%20sequence%20diagram.png)
+![Login sequence diagram.png](documentation/Login%20sequence%20diagram.png)
 
 ## Installation
 ### Requirements
