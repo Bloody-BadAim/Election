@@ -1,45 +1,117 @@
-# frontend-vue
+# VoteVision: Dutch Election Results Viewer
 
-This template should help get you started developing with Vue 3 in Vite.
+## Description
+VoteVision is a web application designed to provide detailed insights into Dutch election results. Users can explore results, view information about political parties and candidates, and participate in discussions about elections. The platform ensures a safe environment for discussions by banning users who violate the community guidelines.
 
-## Recommended IDE Setup
+## Badges
+- ![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
+- ![License](https://img.shields.io/badge/license-MIT-blue)
+- ![Platform](https://img.shields.io/badge/platform-Render-orange)
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Visuals
+### Network Diagram
+![Network diagram.png](../documentation/Network%20diagram.png)
 
-## Type Support for `.vue` Imports in TS
+### Login Sequence Diagram
+![Login sequence diagram.png](../documentation/Login%20sequence%20diagram.png)
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+## Installation
+### Requirements
+- Node.js (for the frontend)
+- Java 17+ (for the backend)
+- MySQL database
 
-## Customize configuration
+### Steps
+1. Clone the repository:
+   ```bash
+   git clone https://gitlab.com/student-projecten/2024-2025/s3e-R201-Team-5.git
+   ```
+2. Navigate to the backend folder and build the Spring Boot application:
+   ```bash
+   cd backend-java
+   mvn clean install
+   ```
+3. Start the backend server:
+   ```bash
+   java -jar backend-java-0.0.1-SNAPSHOT.jar
+   ```
+4. Navigate to the frontend folder and install dependencies:
+   ```bash
+   cd frontend-vue
+   npm install
+   ```
+5. Start the frontend server:
+   ```bash
+   npm run dev
+   ```
 
-See [Vite Configuration Reference](https://vitejs.dev/config/).
+## Usage
+### Features
+- **Election Results**: View Dutch election results by region, party, and candidate.
+- **Discussion Forum**: Participate in discussions about elections and share opinions.
+- **User Management**: Ensure community guidelines by reporting inappropriate users.
 
-## Project Setup
+### Demo
+Visit the live application:
+- Frontend: [https://frontend-vue-172v.onrender.com](https://frontend-vue-172v.onrender.com)
+- Backend API: [https://backend-java-1qgh.onrender.com](https://backend-java-1qgh.onrender.com)
 
-```sh
-npm install
-```
+### Example
+1. Navigate to the homepage to explore election results.
+2. Log in or register to join discussions.
+3. Post comments or replies on topics of interest.
 
-### Compile and Hot-Reload for Development
+## Support
+For support, reach out via the GitLab issue tracker or email the project maintainer at support@votevision.com.
 
-```sh
-npm run dev
-```
+## Roadmap
+### Upcoming Features
+- Enhanced data visualizations.
+- Real time discussion updates.
+- Mobile application support.
 
-### Type-Check, Compile and Minify for Production
+## Contributing
+### Guidelines
+1. Fork the repository.
+2. Create a new branch:
+   ```bash
+   git checkout -b feature-name
+   ```
+3. Commit your changes and push:
+   ```bash
+   git commit -m "Add new feature"
+   git push origin feature-name
+   ```
+4. Create a pull request.
 
-```sh
-npm run build
-```
+### Testing
+- Backend:
+  ```bash
+  mvn test
+  ```
+- Frontend:
+  ```bash
+  npx cypress open
+  npm run test
+  ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+## Authors and Acknowledgments
+- Developed by Matin , David , Ibtisam and Tess.
 
-```sh
-npm run test:unit
-```
+## License
+This project is licensed under the MIT License.
 
-### Lint with [ESLint](https://eslint.org/)
+## Project Status
+Active: The project is under continuous development with plans for new features and improvements.
 
-```sh
-npm run lint
-```
+## Environment Variables
+### Backend
+- `SPRING_PROFILES_ACTIVE`: `production`
+
+### Frontend
+- `VUE_APP_API_URL`: `https://ewa-be-app-production-production.server.app`
+
+### Ports
+- Frontend: `localhost:3000`
+- Backend: `localhost:8081`
+
