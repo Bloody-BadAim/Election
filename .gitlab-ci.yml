@@ -3,10 +3,17 @@ image: maven:3-eclipse-temurin-21
 variables:
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Cache location for Sonar analysis
   GIT_DEPTH: "0"  # Fetch all branches for accurate analysis
+  DOCKER_REGISTRY: registry.gitlab.com
+  DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/khajehm/backend-java
+  DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/khajehm/frontend-vue
 
 stages:
   - build-sonar
+  - build
+  - push
+  - deploy
 
+# Stage 1: SonarQube Analysis
 build-sonar:
   stage: build-sonar
   tags:
@@ -20,7 +27,6 @@ build-sonar:
   script:
     - cd backend-java
     - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.login=$SONAR_TOKEN
-
   allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
@@ -28,3 +34,59 @@ build-sonar:
     - if: $CI_COMMIT_BRANCH == 'main'
     - if: $CI_COMMIT_BRANCH == 'develop'
 
+# Stage 2: Build Backend Docker Image
+build_backend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - cd backend-java
+    - docker build -t $DOCKER_IMAGE_BACKEND:latest .
+  only:
+    - main
+
+# Stage 3: Build Frontend Docker Image
+build_frontend:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - cd frontend-vue
+    - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
+  only:
+    - main
+
+# Stage 4: Push Docker Images
+push_images:
+  stage: push
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $DOCKER_REGISTRY
+    - docker push $DOCKER_IMAGE_BACKEND:latest
+    - docker push $DOCKER_IMAGE_FRONTEND:latest
+  only:
+    - main
+
+# Stage 5: Deploy to Render
+deploy:
+  stage: deploy
+  image: curlimages/curl:latest
+  script:
+    # Deploy Backend
+    - >
+      curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"serviceId": "backend-service-id", "image": "'$DOCKER_IMAGE_BACKEND:latest'"}' \
+      https://api.render.com/deploy/service
+    # Deploy Frontend
+    - >
+      curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"serviceId": "frontend-service-id", "image": "'$DOCKER_IMAGE_FRONTEND:latest'"}' \
+      https://api.render.com/deploy/service
+  only:
+    - main
