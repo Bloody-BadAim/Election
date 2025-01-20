@@ -17,13 +17,7 @@ stages:
 build-sonar:
   stage: build-sonar
   tags:
-    - hva
-  cache:
-    policy: pull-push
-    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
-    paths:
-      - "${SONAR_USER_HOME}/cache"
-      - sonar-scanner/
+    - hva  # Use the tag matching your runners
   script:
     - cd backend-java
     - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.login=$SONAR_TOKEN
@@ -37,44 +31,42 @@ build-sonar:
 # Stage 2: Build Backend Docker Image
 build_backend:
   stage: build
-  image: docker:latest
+  tags:
+    - hva  # Add the same tag
   services:
     - docker:dind
   script:
     - cd backend-java
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
-  only:
-    - main
 
 # Stage 3: Build Frontend Docker Image
 build_frontend:
   stage: build
-  image: docker:latest
+  tags:
+    - hva  # Add the same tag
   services:
     - docker:dind
   script:
     - cd frontend-vue
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
-  only:
-    - main
 
 # Stage 4: Push Docker Images
 push_images:
   stage: push
-  image: docker:latest
+  tags:
+    - hva  # Add the same tag
   services:
     - docker:dind
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $DOCKER_REGISTRY
     - docker push $DOCKER_IMAGE_BACKEND:latest
     - docker push $DOCKER_IMAGE_FRONTEND:latest
-  only:
-    - main
 
 # Stage 5: Deploy to Render
 deploy:
   stage: deploy
-  image: curlimages/curl:latest
+  tags:
+    - hva  # Add the same tag
   script:
     # Deploy Backend
     - >
@@ -88,5 +80,4 @@ deploy:
       -H "Content-Type: application/json" \
       -d '{"serviceId": "frontend-service-id", "image": "'$DOCKER_IMAGE_FRONTEND:latest'"}' \
       https://api.render.com/deploy/service
-  only:
-    - main
+
