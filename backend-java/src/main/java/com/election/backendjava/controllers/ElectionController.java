@@ -38,6 +38,11 @@ public class ElectionController {
         return partyRepository.findAll();
     }
 
+    /**
+     *
+     * @param partyName
+     * @return
+     */
     @GetMapping("/party/{partyName}")
     public ResponseEntity<?> getParty(@PathVariable String partyName) {
         System.out.println("Searching for party: " + partyName);
@@ -69,6 +74,7 @@ public class ElectionController {
     public ResponseEntity<List<Candidate>> getAllCandidates() {
         return ResponseEntity.ok(candidateRepository.findAll());
     }
+
 
     @GetMapping("/results")
     public ResponseEntity<List<PartyMunicipalityResultDTO>> getNationalResults() {
