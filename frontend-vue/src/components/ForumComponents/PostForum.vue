@@ -79,7 +79,7 @@ export default {
       }
 
       // Optionally also navigate away
-      router.push("/forum");
+      // router.push("/forum");
     };
 
     const cancelPost = () => {
