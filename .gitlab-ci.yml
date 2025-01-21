@@ -81,11 +81,15 @@ push_images:
   tags:
     - hva
   script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
+    # Safely log in to Docker Hub
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+
+    # Now push your images
     - docker push $DOCKER_IMAGE_BACKEND:latest
     - docker push $DOCKER_IMAGE_FRONTEND:latest
   only:
     - main
+
 
 # Stage 6: Deploy to Render
 deploy:
