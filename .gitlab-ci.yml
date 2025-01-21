@@ -1,51 +1,26 @@
-image: docker:latest  # Use Docker as the base image for all jobs
+image: docker:latest
 
 variables:
-  # Docker registry and image variables
   DOCKER_REGISTRY: registry.gitlab.com
   DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/khajehm/backend-java
   DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/khajehm/frontend-vue
-
-  # Set overlay2 as the Docker storage driver for better compatibility
   DOCKER_DRIVER: overlay2
 
 stages:
-  - build-sonar
   - build
   - push
   - deploy
 
-# Stage 1: SonarQube Analysis
-build-sonar:
-  stage: build-sonar
-  image: maven:3-eclipse-temurin-21
-  tags:
-    - hva
-  cache:
-    policy: pull-push
-    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
-    paths:
-      - "${CI_PROJECT_DIR}/.sonar/cache"
-  script:
-    - cd backend-java
-    - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-        -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.login=$SONAR_TOKEN
-  allow_failure: true
-  rules:
-    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-    - if: $CI_COMMIT_BRANCH == 'master'
-    - if: $CI_COMMIT_BRANCH == 'main'
-    - if: $CI_COMMIT_BRANCH == 'develop'
-
-# Stage 2: Build Backend Docker Image
+# Build Backend
 build_backend:
   stage: build
-  image: docker:latest
+  image: maven:3-eclipse-temurin-21
   services:
     - name: docker:dind
-      command: ["--privileged"]  # Ensure Docker-in-Docker runs in privileged mode
+      command: ["--privileged"]
   script:
     - cd backend-java
+    - mvn clean package  # Build the JAR file
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
   tags:
     - hva
@@ -53,15 +28,17 @@ build_backend:
   only:
     - main
 
-# Stage 3: Build Frontend Docker Image
+# Build Frontend
 build_frontend:
   stage: build
-  image: docker:latest
+  image: node:alpine
   services:
     - name: docker:dind
       command: ["--privileged"]
   script:
     - cd frontend-vue
+    - npm install
+    - npm run build  # Build the dist folder
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
   tags:
     - hva
@@ -69,7 +46,7 @@ build_frontend:
   only:
     - main
 
-# Stage 4: Push Docker Images
+# Push Docker Images
 push_images:
   stage: push
   image: docker:latest
@@ -86,7 +63,7 @@ push_images:
   only:
     - main
 
-# Stage 5: Deploy to Render
+# Deploy to Render
 deploy:
   stage: deploy
   image: curlimages/curl:latest
