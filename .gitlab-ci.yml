@@ -30,16 +30,17 @@ build_backend_jar:
 # Stage 2: Build the Frontend Dist
 build_frontend_dist:
   stage: build-frontend-dist
-  image: node:16-alpine  # Use a Node.js image for the frontend
+  image: node:16-alpine
   tags:
     - hva
   script:
     - cd frontend-vue
     - npm install
-    - npm run build
+    - NODE_OPTIONS=--experimental-vm-modules npm run build
   artifacts:
     paths:
-      - frontend-vue/dist/  # Save the built frontend files for the next stage
+      - frontend-vue/dist/
+ # Save the built frontend files for the next stage
 
 # Stage 3: Build Backend Docker Image
 build_backend_image:
