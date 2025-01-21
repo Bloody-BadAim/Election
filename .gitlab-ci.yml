@@ -2,15 +2,14 @@ image: maven:3-eclipse-temurin-21
 
 variables:
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Cache location for Sonar analysis
-  GIT_DEPTH: "0"  # Fetch all branches for accurate analysis
+  GIT_DEPTH: "0"                               # Fetch all branches for accurate analysis
   DOCKER_IMAGE_BACKEND: "khajehm/backend-java"
   DOCKER_IMAGE_FRONTEND: "khajehm/frontend-vue"
 
 stages:
   - build-backend-jar
   - build-frontend-dist
-  - build
-  - push
+  - build_and_push
   - deploy
 
 # Stage 1: Build the Backend JAR file
@@ -40,58 +39,58 @@ build_frontend_dist:
     paths:
       - frontend-vue/dist/
 
-# Stage 3: Build Backend Docker Image
-build_backend_image:
-  stage: build
+# Stage 3: Build & Push Backend Docker Image
+build_backend_image_and_push:
+  stage: build_and_push
   image: docker:20.10.21
   services:
     - docker:dind
   tags:
     - hva
   script:
+    # Move into backend folder and build the image
     - cd backend-java
     - cp target/*.jar .  # Copy JAR file to Docker build context
-    - docker build --tag $DOCKER_IMAGE_BACKEND:latest .
+    - docker build -t $DOCKER_IMAGE_BACKEND:latest .
+
+    # Log in to Docker Hub & push the image
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+    - docker push $DOCKER_IMAGE_BACKEND:latest
+
+  # Pull the JAR artifact from the previous stage
   dependencies:
     - build_backend_jar
 
-# Stage 4: Build Frontend Docker Image
-build_frontend_image:
-  stage: build
-  image: docker:20.10.21
-  services:
-    - docker:dind
-  tags:
-    - hva
-  script:
-    - cd frontend-vue
-    # Remove or comment out the cp -r dist/ . line
-    # - cp -r dist/ .
-    - docker build --tag $DOCKER_IMAGE_FRONTEND:latest .
-  dependencies:
-    - build_frontend_dist
-
-
-# Stage 5: Push Docker Images
-push_images:
-  stage: push
-  image: docker:20.10.21
-  services:
-    - docker:dind
-  tags:
-    - hva
-  script:
-    # Safely log in to Docker Hub
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
-
-    # Now push your images
-    - docker push $DOCKER_IMAGE_BACKEND:latest
-    - docker push $DOCKER_IMAGE_FRONTEND:latest
+  # Only push on main
   only:
     - main
 
+# Stage 4: Build & Push Frontend Docker Image
+build_frontend_image_and_push:
+  stage: build_and_push
+  image: docker:20.10.21
+  services:
+    - docker:dind
+  tags:
+    - hva
+  script:
+    # Move into frontend folder and build the image
+    - cd frontend-vue
+    - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
 
-# Stage 6: Deploy to Render
+    # Log in to Docker Hub & push the image
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+    - docker push $DOCKER_IMAGE_FRONTEND:latest
+
+  # Pull the dist artifact from the previous stage
+  dependencies:
+    - build_frontend_dist
+
+  # Only push on main
+  only:
+    - main
+
+# Stage 5: Deploy to Render
 deploy:
   stage: deploy
   image: curlimages/curl:latest
@@ -114,4 +113,3 @@ deploy:
            https://api.render.com/deploy/service
   only:
     - main
-
