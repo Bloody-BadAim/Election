@@ -3,9 +3,9 @@ image: maven:3-eclipse-temurin-21
 variables:
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Cache location for Sonar analysis
   GIT_DEPTH: "0"  # Fetch all branches for accurate analysis
-  DOCKER_REGISTRY: registry.gitlab.com
-  DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/your-username/backend-java
-  DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/your-username/frontend-vue
+  DOCKER_REGISTRY: gitlab.fdmci.hva.nl
+  DOCKER_IMAGE_BACKEND: "$DOCKER_REGISTRY/semester-3-hbo-ict/backend-java"
+  DOCKER_IMAGE_FRONTEND: "$DOCKER_REGISTRY/semester-3-hbo-ict/frontend-vue"
 
 stages:
   - build-backend-jar
@@ -55,9 +55,6 @@ build_backend_image:
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
   dependencies:
     - build_backend_jar  # Use the backend JAR artifact
-  artifacts:
-    paths:
-      - backend-java/target/*.jar
 
 # Stage 4: Build Frontend Docker Image
 build_frontend_image:
@@ -72,9 +69,6 @@ build_frontend_image:
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
   dependencies:
     - build_frontend_dist  # Use the frontend dist artifact
-  artifacts:
-    paths:
-      - frontend-vue/dist/
 
 # Stage 5: Push Docker Images
 push_images:
