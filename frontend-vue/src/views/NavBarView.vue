@@ -19,7 +19,7 @@ export default {
 </script>
 
 <style scoped>
-/* Ensure the container spans full height */
+/* Ensure the cSMDjbvkljdf vjdfkontainer spans full height */
 html, body, #app {
   height: 100%;
   margin: 0;

@@ -22,6 +22,7 @@ test-backend:
   stage: test-backend
   tags:
     - hva
+    - docker
   image: maven:3-eclipse-temurin-21
   script:
     - cd backend-java
@@ -43,7 +44,7 @@ build-sonar:
   stage: build-sonar
   tags:
     - hva
-  # Cache for Sonar
+  # Cache for Sonarfjvnk
   cache:
     policy: pull-push
     key: "sonar-cache-$CI_COMMIT_REF_SLUG"
