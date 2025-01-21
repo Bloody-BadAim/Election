@@ -40,7 +40,7 @@ build_frontend_dist:
   artifacts:
     paths:
       - frontend-vue/dist/
- # Save the built frontend files for the next stage
+      - frontend-vue/node_modules/
 
 # Stage 3: Build Backend Docker Image
 build_backend_image:
@@ -48,11 +48,16 @@ build_backend_image:
   image: docker:latest
   services:
     - docker:dind
+  tags:
+    - hva
   script:
     - cd backend-java
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
   dependencies:
     - build_backend_jar  # Use the backend JAR artifact
+  artifacts:
+    paths:
+      - backend-java/target/*.jar
 
 # Stage 4: Build Frontend Docker Image
 build_frontend_image:
@@ -60,11 +65,16 @@ build_frontend_image:
   image: docker:latest
   services:
     - docker:dind
+  tags:
+    - hva
   script:
     - cd frontend-vue
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
   dependencies:
     - build_frontend_dist  # Use the frontend dist artifact
+  artifacts:
+    paths:
+      - frontend-vue/dist/
 
 # Stage 5: Push Docker Images
 push_images:
@@ -72,6 +82,8 @@ push_images:
   image: docker:latest
   services:
     - docker:dind
+  tags:
+    - hva
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $DOCKER_REGISTRY
     - docker push $DOCKER_IMAGE_BACKEND:latest
@@ -83,6 +95,8 @@ push_images:
 deploy:
   stage: deploy
   image: curlimages/curl:latest
+  tags:
+    - hva
   script:
     # Deploy Backend
     - >
