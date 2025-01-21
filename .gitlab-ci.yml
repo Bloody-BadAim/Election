@@ -1,18 +1,49 @@
+# Top-level image (optional). Each job also specifies its own image.
 image: maven:3-eclipse-temurin-21
 
 variables:
   SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Cache location for Sonar analysis
   GIT_DEPTH: "0"                               # Fetch all branches for accurate analysis
+
+  # Docker images you’ll build & push
   DOCKER_IMAGE_BACKEND: "khajehm/backend-java"
   DOCKER_IMAGE_FRONTEND: "khajehm/frontend-vue"
 
 stages:
+  - build-sonar
   - build-backend-jar
   - build-frontend-dist
   - build_and_push
   - deploy
 
-# Stage 1: Build the Backend JAR file
+# Stage 1: Sonar Analysis
+build-sonar:
+  stage: build-sonar
+  tags:
+    - hva
+  # Cache for Sonar
+  cache:
+    policy: pull-push
+    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
+    paths:
+      - "${SONAR_USER_HOME}/cache"
+      - sonar-scanner/
+  # You can override the image if you'd like,
+  # but using the top-level 'maven:3-eclipse-temurin-21' is fine.
+  script:
+    - cd backend-java
+    - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+        -Dsonar.host.url=$SONAR_HOST_URL \
+        -Dsonar.login=$SONAR_TOKEN
+  allow_failure: true
+  # Only run on MRs or certain branches
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == 'master'
+    - if: $CI_COMMIT_BRANCH == 'main'
+    - if: $CI_COMMIT_BRANCH == 'develop'
+
+# Stage 2: Build the Backend JAR
 build_backend_jar:
   stage: build-backend-jar
   image: maven:3-eclipse-temurin-21
@@ -23,9 +54,9 @@ build_backend_jar:
     - mvn clean package -DskipTests
   artifacts:
     paths:
-      - backend-java/target/*.jar  # Save the JAR file for the next stage
+      - backend-java/target/*.jar  # Save the JAR file for next steps
 
-# Stage 2: Build the Frontend Dist
+# Stage 3: Build the Frontend Dist
 build_frontend_dist:
   stage: build-frontend-dist
   image: node:16-alpine
@@ -39,7 +70,7 @@ build_frontend_dist:
     paths:
       - frontend-vue/dist/
 
-# Stage 3: Build & Push Backend Docker Image
+# Stage 4: Build & Push Backend Docker Image
 build_backend_image_and_push:
   stage: build_and_push
   image: docker:20.10.21
@@ -48,24 +79,21 @@ build_backend_image_and_push:
   tags:
     - hva
   script:
-    # Move into backend folder and build the image
+    # Copy JAR to Docker build context, build image
     - cd backend-java
-    - cp target/*.jar .  # Copy JAR file to Docker build context
+    - cp target/*.jar .
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
 
-    # Log in to Docker Hub & push the image
+    # Log in to Docker Hub & push
     - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
     - docker push $DOCKER_IMAGE_BACKEND:latest
 
-  # Pull the JAR artifact from the previous stage
   dependencies:
     - build_backend_jar
-
-  # Only push on main
   only:
-    - main
+    - main  # Only run on main (adjust as you like)
 
-# Stage 4: Build & Push Frontend Docker Image
+# Stage 5: Build & Push Frontend Docker Image
 build_frontend_image_and_push:
   stage: build_and_push
   image: docker:20.10.21
@@ -74,23 +102,20 @@ build_frontend_image_and_push:
   tags:
     - hva
   script:
-    # Move into frontend folder and build the image
+    # Build frontend image (Dockerfile should COPY the 'dist' folder)
     - cd frontend-vue
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
 
-    # Log in to Docker Hub & push the image
+    # Log in & push
     - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
     - docker push $DOCKER_IMAGE_FRONTEND:latest
 
-  # Pull the dist artifact from the previous stage
   dependencies:
     - build_frontend_dist
-
-  # Only push on main
   only:
-    - main
+    - main  # Only run on main (adjust as you like)
 
-# Stage 5: Deploy to Render
+# Stage 6: Deploy to Render
 deploy:
   stage: deploy
   image: curlimages/curl:latest
@@ -111,5 +136,6 @@ deploy:
            -H "Content-Type: application/json" \
            -d "{\"serviceId\": \"frontend-service-id\", \"image\": \"${DOCKER_IMAGE_FRONTEND}:latest\"}" \
            https://api.render.com/deploy/service
+
   only:
-    - main
+    - main  # Deploy only on main (adjust as needed)
