@@ -1,86 +1,63 @@
 image: docker:latest
 
+services:
+  - docker:dind
+
 variables:
-  DOCKER_REGISTRY: registry.gitlab.com
-  DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/khajehm/backend-java
-  DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/khajehm/frontend-vue
   DOCKER_DRIVER: overlay2
+  DOCKER_REGISTRY: registry.gitlab.com
+  DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/your-username/backend-java
+  DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/your-username/frontend-vue
 
 stages:
   - build
   - push
   - deploy
 
-# Build Backend
+# Build Backend Docker Image
 build_backend:
   stage: build
-  image: maven:3-eclipse-temurin-21
-  services:
-    - name: docker:dind
-      command: ["--privileged"]
+  tags:
+    - hva  # Match the runner tag
   script:
     - cd backend-java
-    - mvn clean package  # Build the JAR file
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
-  tags:
-    - hva
-    - docker
-  only:
-    - main
-
-# Build Frontend
+    
+# Build Frontend Docker Image
 build_frontend:
   stage: build
-  image: node:alpine
-  services:
-    - name: docker:dind
-      command: ["--privileged"]
+  tags:
+    - hva  # Match the runner tag
   script:
     - cd frontend-vue
     - npm install
-    - npm run build  # Build the dist folder
+    - npm run build
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
-  tags:
-    - hva
-    - docker
-  only:
-    - main
 
 # Push Docker Images
 push_images:
   stage: push
-  image: docker:latest
-  services:
-    - name: docker:dind
-      command: ["--privileged"]
+  tags:
+    - hva  # Match the runner tag
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $DOCKER_REGISTRY
     - docker push $DOCKER_IMAGE_BACKEND:latest
     - docker push $DOCKER_IMAGE_FRONTEND:latest
-  tags:
-    - hva
-    - docker
-  only:
-    - main
 
 # Deploy to Render
 deploy:
   stage: deploy
   image: curlimages/curl:latest
+  tags:
+    - hva  # Match the runner tag
   script:
-    # Deploy Backend
     - >
       curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"serviceId": "backend-service-id", "image": "'$DOCKER_IMAGE_BACKEND:latest'"}' \
       https://api.render.com/deploy/service
-    # Deploy Frontend
     - >
       curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"serviceId": "frontend-service-id", "image": "'$DOCKER_IMAGE_FRONTEND:latest'"}' \
       https://api.render.com/deploy/service
-  tags:
-    - hva
-  only:
-    - main
