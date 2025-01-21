@@ -45,13 +45,14 @@ build_frontend_dist:
 # Stage 3: Build Backend Docker Image
 build_backend_image:
   stage: build
-  image: docker:latest
+  image: docker:20.10.21
   services:
     - docker:dind
   tags:
     - hva
   script:
     - cd backend-java
+    - cp target/*.jar .
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
   dependencies:
     - build_backend_jar  # Use the backend JAR artifact
@@ -59,13 +60,14 @@ build_backend_image:
 # Stage 4: Build Frontend Docker Image
 build_frontend_image:
   stage: build
-  image: docker:latest
+  image: docker:20.10.21
   services:
     - docker:dind
   tags:
     - hva
   script:
     - cd frontend-vue
+    - cp -r dist/ .
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
   dependencies:
     - build_frontend_dist  # Use the frontend dist artifact
@@ -73,7 +75,7 @@ build_frontend_image:
 # Stage 5: Push Docker Images
 push_images:
   stage: push
-  image: docker:latest
+  image: docker:20.10.21
   services:
     - docker:dind
   tags:
