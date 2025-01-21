@@ -1,11 +1,13 @@
-image: maven:3-eclipse-temurin-21
+image: docker:latest  # Use Docker as the base image for all jobs
 
 variables:
-  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Cache location for Sonar analysis
-  GIT_DEPTH: "0"  # Fetch all branches for accurate analysis
+  # Docker registry and image variables
   DOCKER_REGISTRY: registry.gitlab.com
   DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/khajehm/backend-java
   DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/khajehm/frontend-vue
+
+  # Set overlay2 as the Docker storage driver for better compatibility
+  DOCKER_DRIVER: overlay2
 
 stages:
   - build-sonar
@@ -16,11 +18,18 @@ stages:
 # Stage 1: SonarQube Analysis
 build-sonar:
   stage: build-sonar
+  image: maven:3-eclipse-temurin-21
   tags:
-    - hva  # Use the tag matching your runners
+    - hva
+  cache:
+    policy: pull-push
+    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
+    paths:
+      - "${CI_PROJECT_DIR}/.sonar/cache"
   script:
     - cd backend-java
-    - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.login=$SONAR_TOKEN
+    - mvn verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+        -Dsonar.host.url=$SONAR_HOST_URL -Dsonar.login=$SONAR_TOKEN
   allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
@@ -31,42 +40,56 @@ build-sonar:
 # Stage 2: Build Backend Docker Image
 build_backend:
   stage: build
-  tags:
-    - hva  # Add the same tag
+  image: docker:latest
   services:
-    - docker:dind
+    - name: docker:dind
+      command: ["--privileged"]  # Ensure Docker-in-Docker runs in privileged mode
   script:
     - cd backend-java
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
+  tags:
+    - hva
+    - docker
+  only:
+    - main
 
 # Stage 3: Build Frontend Docker Image
 build_frontend:
   stage: build
-  tags:
-    - hva  # Add the same tag
+  image: docker:latest
   services:
-    - docker:dind
+    - name: docker:dind
+      command: ["--privileged"]
   script:
     - cd frontend-vue
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
+  tags:
+    - hva
+    - docker
+  only:
+    - main
 
 # Stage 4: Push Docker Images
 push_images:
   stage: push
-  tags:
-    - hva  # Add the same tag
+  image: docker:latest
   services:
-    - docker:dind
+    - name: docker:dind
+      command: ["--privileged"]
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $DOCKER_REGISTRY
     - docker push $DOCKER_IMAGE_BACKEND:latest
     - docker push $DOCKER_IMAGE_FRONTEND:latest
+  tags:
+    - hva
+    - docker
+  only:
+    - main
 
 # Stage 5: Deploy to Render
 deploy:
   stage: deploy
-  tags:
-    - hva  # Add the same tag
+  image: curlimages/curl:latest
   script:
     # Deploy Backend
     - >
@@ -80,4 +103,7 @@ deploy:
       -H "Content-Type: application/json" \
       -d '{"serviceId": "frontend-service-id", "image": "'$DOCKER_IMAGE_FRONTEND:latest'"}' \
       https://api.render.com/deploy/service
-
+  tags:
+    - hva
+  only:
+    - main
