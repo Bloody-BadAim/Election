@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col items-center bg-gray-900 min-h-screen text-white">
+  <div class="flex flex-col items-center bg-white dark:bg-gray-900 min-h-screen text-white">
     <CustomAlert
       v-if="showAlert"
       :title="alertData.title"

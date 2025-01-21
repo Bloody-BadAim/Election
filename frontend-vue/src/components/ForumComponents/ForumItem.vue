@@ -285,7 +285,7 @@ export default {
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col items-center justify-start bg-gray-100">
+  <div class="min-h-screen flex flex-col items-center justify-start bg-white dark:bg-gray-900">
     <!-- Custom Alert -->
     <CustomAlert
       v-if="showAlert"
