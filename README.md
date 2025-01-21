@@ -113,5 +113,5 @@ Active: The project is under continuous development with plans for new features 
 
 ### Ports
 - Frontend: `localhost:3000`
-- Backend: `localhost:8081`
+- Backend: `localhost:8080`
 
