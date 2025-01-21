@@ -1,63 +1,99 @@
-image: docker:latest
-
-services:
-  - docker:dind
+image: maven:3-eclipse-temurin-21
 
 variables:
-  DOCKER_DRIVER: overlay2
+  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Cache location for Sonar analysis
+  GIT_DEPTH: "0"  # Fetch all branches for accurate analysis
   DOCKER_REGISTRY: registry.gitlab.com
   DOCKER_IMAGE_BACKEND: $DOCKER_REGISTRY/your-username/backend-java
   DOCKER_IMAGE_FRONTEND: $DOCKER_REGISTRY/your-username/frontend-vue
 
 stages:
+  - build-backend-jar
+  - build-frontend-dist
   - build
   - push
   - deploy
 
-# Build Backend Docker Image
-build_backend:
-  stage: build
+# Stage 1: Build the Backend JAR file
+build_backend_jar:
+  stage: build-backend-jar
+  image: maven:3-eclipse-temurin-21
   tags:
-    - hva  # Match the runner tag
+    - hva
   script:
     - cd backend-java
-    - docker build -t $DOCKER_IMAGE_BACKEND:latest .
-    
-# Build Frontend Docker Image
-build_frontend:
-  stage: build
+    - mvn clean package -DskipTests
+  artifacts:
+    paths:
+      - backend-java/target/*.jar  # Save the JAR file for the next stage
+
+# Stage 2: Build the Frontend Dist
+build_frontend_dist:
+  stage: build-frontend-dist
+  image: node:16-alpine  # Use a Node.js image for the frontend
   tags:
-    - hva  # Match the runner tag
+    - hva
   script:
     - cd frontend-vue
     - npm install
     - npm run build
-    - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
+  artifacts:
+    paths:
+      - frontend-vue/dist/  # Save the built frontend files for the next stage
 
-# Push Docker Images
+# Stage 3: Build Backend Docker Image
+build_backend_image:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - cd backend-java
+    - docker build -t $DOCKER_IMAGE_BACKEND:latest .
+  dependencies:
+    - build_backend_jar  # Use the backend JAR artifact
+
+# Stage 4: Build Frontend Docker Image
+build_frontend_image:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - cd frontend-vue
+    - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
+  dependencies:
+    - build_frontend_dist  # Use the frontend dist artifact
+
+# Stage 5: Push Docker Images
 push_images:
   stage: push
-  tags:
-    - hva  # Match the runner tag
+  image: docker:latest
+  services:
+    - docker:dind
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $DOCKER_REGISTRY
     - docker push $DOCKER_IMAGE_BACKEND:latest
     - docker push $DOCKER_IMAGE_FRONTEND:latest
+  only:
+    - main
 
-# Deploy to Render
+# Stage 6: Deploy to Render
 deploy:
   stage: deploy
   image: curlimages/curl:latest
-  tags:
-    - hva  # Match the runner tag
   script:
+    # Deploy Backend
     - >
       curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"serviceId": "backend-service-id", "image": "'$DOCKER_IMAGE_BACKEND:latest'"}' \
       https://api.render.com/deploy/service
+    # Deploy Frontend
     - >
       curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"serviceId": "frontend-service-id", "image": "'$DOCKER_IMAGE_FRONTEND:latest'"}' \
       https://api.render.com/deploy/service
+  only:
+    - main
