@@ -98,17 +98,20 @@ deploy:
   tags:
     - hva
   script:
-    # Deploy Backend
-    - >
-      curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{"serviceId": "backend-service-id", "image": "'$DOCKER_IMAGE_BACKEND:latest'"}' \
-      https://api.render.com/deploy/service
-    # Deploy Frontend
-    - >
-      curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{"serviceId": "frontend-service-id", "image": "'$DOCKER_IMAGE_FRONTEND:latest'"}' \
-      https://api.render.com/deploy/service
+    - |
+      echo "Deploying backend..."
+      curl -X POST \
+           -H "Authorization: Bearer $RENDER_API_KEY" \
+           -H "Content-Type: application/json" \
+           -d "{\"serviceId\": \"backend-service-id\", \"image\": \"${DOCKER_IMAGE_BACKEND}:latest\"}" \
+           https://api.render.com/deploy/service
+
+      echo "Deploying frontend..."
+      curl -X POST \
+           -H "Authorization: Bearer $RENDER_API_KEY" \
+           -H "Content-Type: application/json" \
+           -d "{\"serviceId\": \"frontend-service-id\", \"image\": \"${DOCKER_IMAGE_FRONTEND}:latest\"}" \
+           https://api.render.com/deploy/service
   only:
     - main
+
