@@ -65,10 +65,12 @@ build_frontend_image:
     - hva
   script:
     - cd frontend-vue
-    - cp -r dist/ .  # Copy dist folder to Docker build context
+    # Remove or comment out the cp -r dist/ . line
+    # - cp -r dist/ .
     - docker build --tag $DOCKER_IMAGE_FRONTEND:latest .
   dependencies:
     - build_frontend_dist
+
 
 # Stage 5: Push Docker Images
 push_images:
