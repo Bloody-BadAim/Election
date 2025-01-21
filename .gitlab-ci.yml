@@ -52,6 +52,8 @@ build_backend_image:
     - hva
   script:
     - cd backend-java
+    # Copy the JAR file into the Docker build context
+    - cp target/*.jar .
     - docker build -t $DOCKER_IMAGE_BACKEND:latest .
   dependencies:
     - build_backend_jar  # Use the backend JAR artifact
@@ -66,6 +68,8 @@ build_frontend_image:
     - hva
   script:
     - cd frontend-vue
+    # Ensure the dist folder is part of the Docker build context
+    - cp -r dist/ .
     - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
   dependencies:
     - build_frontend_dist  # Use the frontend dist artifact
