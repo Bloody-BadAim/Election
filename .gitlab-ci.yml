@@ -52,12 +52,9 @@ build_backend_image:
   script:
     - cd backend-java
     - cp target/*.jar .
-    - docker build -t $DOCKER_IMAGE_BACKEND:latest .
+    - docker build --tag khajehm/backend-java .  # Matches your local command
   dependencies:
     - build_backend_jar  # Use the backend JAR artifact
-  artifacts:
-    paths:
-      - backend-java/target/*.jar
 
 # Stage 4: Build Frontend Docker Image
 build_frontend_image:
@@ -69,12 +66,9 @@ build_frontend_image:
     - hva
   script:
     - cd frontend-vue
-    - docker build -t $DOCKER_IMAGE_FRONTEND:latest .
+    - docker build --tag khajehm/frontend-vue .  # Matches your local command
   dependencies:
     - build_frontend_dist  # Use the frontend dist artifact
-  artifacts:
-    paths:
-      - frontend-vue/dist/
 
 # Stage 5: Push Docker Images
 push_images:
@@ -86,8 +80,8 @@ push_images:
     - hva
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $DOCKER_REGISTRY
-    - docker push $DOCKER_IMAGE_BACKEND:latest
-    - docker push $DOCKER_IMAGE_FRONTEND:latest
+    - docker push khajehm/backend-java
+    - docker push khajehm/frontend-vue
   only:
     - main
 
@@ -102,13 +96,13 @@ deploy:
     - >
       curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"serviceId": "backend-service-id", "image": "'$DOCKER_IMAGE_BACKEND:latest'"}' \
+      -d '{"serviceId": "backend-service-id", "image": "khajehm/backend-java"}' \
       https://api.render.com/deploy/service
     # Deploy Frontend
     - >
       curl -X POST -H "Authorization: Bearer $RENDER_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{"serviceId": "frontend-service-id", "image": "'$DOCKER_IMAGE_FRONTEND:latest'"}' \
+      -d '{"serviceId": "frontend-service-id", "image": "khajehm/frontend-vue"}' \
       https://api.render.com/deploy/service
   only:
     - main
